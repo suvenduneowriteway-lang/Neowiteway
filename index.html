@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEO WRITE WAY — Write · Express · Inspire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+  :root {
+    --void-black: #050508;
+    --void-dark: #0A0A0F;
+    --void-card: #0D0D14;
+    --neon-cyan: #00D4FF;
+    --neon-blue: #4D9FFF;
+    --neon-soft: #9DC4FF;
+    --ink-soft: rgba(255,255,255,0.7);
+    --ink-mute: rgba(255,255,255,0.5);
+    --ink-faint: rgba(255,255,255,0.3);
+    --line: rgba(255,255,255,0.08);
+    --line-strong: rgba(255,255,255,0.15);
+    --ease-quiet: cubic-bezier(.22, 1, .36, 1);
+    --ease-precise: cubic-bezier(.4, 0, .2, 1);
+    --ease-emphasis: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { background: var(--void-black); scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--void-black);
+    color: white;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    cursor: none;
+    line-height: 1.5;
+  }
+  @media (pointer: coarse) { body { cursor: auto; } }
+  a, button { cursor: none; color: inherit; text-decoration: none; background: none; border: none; font: inherit; }
+  @media (pointer: coarse) { a, button { cursor: pointer; } }
+  img { display: block; max-width: 100%; }
+  ::selection { background: var(--neon-cyan); color: var(--void-black); }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--void-black); }
+  ::-webkit-scrollbar-thumb { background: var(--line-strong); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+
+  /* CURSOR */
+  #cursor-dot {
+    position: fixed; top: 0; left: 0;
+    width: 4px; height: 4px;
+    background: white; border: 0 solid rgba(255,255,255,0.6);
+    pointer-events: none; z-index: 9999;
+    mix-blend-mode: difference;
+    transition: width 0.3s var(--ease-quiet), height 0.3s var(--ease-quiet), background 0.3s var(--ease-quiet), border-width 0.3s var(--ease-quiet), mix-blend-mode 0.3s var(--ease-quiet);
+  }
+
+  /* HEADER */
+  header.site {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.2rem 2.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(5,5,8,0.7);
+    border-bottom: 1px solid var(--line);
+  }
+  .logo-mark {
+    display: flex; align-items: center; gap: 0.85rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 0.85rem; letter-spacing: 0.15em;
+  }
+  .logo-mark img { width: 42px; height: 42px; border-radius: 4px; object-fit: cover; }
+  .logo-text { display: flex; flex-direction: column; gap: 2px; }
+  .logo-text .name { color: white; }
+  .logo-text .tag { font-size: 0.52rem; letter-spacing: 0.3em; color: var(--neon-cyan); font-weight: 400; }
+  nav.site-nav { display: flex; gap: 2.2rem; align-items: center; }
+  nav.site-nav a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--ink-soft); transition: color 0.4s var(--ease-quiet); position: relative;
+  }
+  nav.site-nav a::after {
+    content: ''; position: absolute; left: 0; bottom: -6px;
+    width: 0; height: 1px; background: var(--neon-cyan); transition: width 0.4s var(--ease-quiet);
+  }
+  nav.site-nav a:hover, nav.site-nav a.active { color: white; }
+  nav.site-nav a:hover::after, nav.site-nav a.active::after { width: 100%; }
+  .cart-btn {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: white; padding: 0.55rem 1rem;
+    border: 1px solid var(--line-strong);
+    transition: border-color 0.3s var(--ease-quiet), color 0.3s var(--ease-quiet);
+  }
+  .cart-btn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+  .cart-btn .count { color: var(--neon-cyan); font-weight: 700; }
+
+  /* VIEWS */
+  main { padding-top: 80px; }
+  .view { display: none; }
+  .view.active { display: block; animation: viewFade 0.6s var(--ease-quiet); }
+  @keyframes viewFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* HERO */
+  .hero {
+    position: relative; min-height: 100vh;
+    padding: 7rem 2.5rem 4rem; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .hero canvas.rain {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0.4; pointer-events: none; z-index: 0;
+  }
+  .hero-content { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; width: 100%; }
+  .hero-meta {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 3rem; border-bottom: 1px solid var(--line); padding-bottom: 1.5rem;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .hero-meta .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--ink-mute);
+  }
+  .hero-meta .label .dot {
+    display: inline-block; width: 6px; height: 6px;
+    background: var(--neon-cyan); border-radius: 50%;
+    margin-right: 8px; box-shadow: 0 0 8px var(--neon-cyan);
+  }
+  #hero-title {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: clamp(2.6rem, 9vw, 8.5rem);
+    line-height: 0.95; letter-spacing: -0.04em; color: white;
+    margin-bottom: 1.8rem; word-break: break-word;
+  }
+  #hero-title.is-decoding { text-shadow: 0 0 12px rgba(0,212,255,0.55), 0 0 24px rgba(0,212,255,0.3); }
+  .hero-tagline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem; letter-spacing: 0.4em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1.6rem;
+  }
+  .hero-sub {
+    max-width: 620px; font-size: 1.05rem; line-height: 1.7;
+    color: var(--ink-soft); margin-bottom: 3rem;
+  }
+  .hero-actions { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+  .btn-primary, .btn-ghost {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 1rem 2rem; transition: all 0.4s var(--ease-quiet);
+    display: inline-flex; align-items: center; gap: 0.7rem; font-weight: 700;
+  }
+  .btn-primary { background: var(--neon-cyan); color: var(--void-black); }
+  .btn-primary:hover { background: white; }
+  .btn-ghost { border: 1px solid var(--line-strong); color: white; font-weight: 400; }
+  .btn-ghost:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+  .btn-primary .arrow, .btn-ghost .arrow { transition: transform 0.4s var(--ease-quiet); }
+  .btn-primary:hover .arrow, .btn-ghost:hover .arrow { transform: translateX(4px); }
+
+  /* SECTIONS */
+  section.block { padding: 7rem 2.5rem; max-width: 1400px; margin: 0 auto; }
+  .section-head {
+    display: grid; grid-template-columns: 1fr 2fr; gap: 4rem;
+    margin-bottom: 5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line);
+  }
+  .section-head .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan);
+  }
+  .section-head h2 {
+    font-family: 'Inter', sans-serif; font-weight: 800;
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    line-height: 1.05; letter-spacing: -0.02em;
+  }
+  .section-head h2 .accent { color: var(--neon-cyan); }
+
+  /* PIN SCROLL */
+  .pin-viewport { position: relative; width: 100%; }
+  .pin-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; align-items: center; }
+  .pin-track { display: flex; gap: 2rem; padding: 0 5rem; will-change: transform; }
+  .pin-card {
+    flex: 0 0 380px; height: 540px;
+    background: var(--void-card); border: 1px solid var(--line);
+    overflow: hidden; position: relative;
+    transition: transform 0.2s var(--ease-quiet), border-color 0.4s var(--ease-quiet);
+    display: flex; flex-direction: column;
+  }
+  .pin-card:hover { border-color: var(--neon-cyan); }
+  .pin-card .img { flex: 1; background: #111; overflow: hidden; position: relative; }
+  .pin-card .img img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.8s var(--ease-quiet), filter 0.6s var(--ease-quiet);
+    filter: grayscale(0.4) brightness(0.88);
+  }
+  .pin-card:hover .img img { transform: scale(1.06); filter: grayscale(0) brightness(1); }
+  .pin-card .info { padding: 1.4rem; border-top: 1px solid var(--line); }
+  .pin-card .info .cat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 0.5rem;
+  }
+  .pin-card .info .name {
+    font-family: 'Inter', sans-serif; font-weight: 700;
+    font-size: 1.15rem; letter-spacing: -0.01em; margin-bottom: 0.5rem;
+  }
+  .pin-card .info .price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem; color: var(--ink-mute);
+  }
+  .pin-card .index {
+    position: absolute; top: 1rem; left: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.2em; color: var(--neon-cyan);
+    background: rgba(5,5,8,0.7); padding: 4px 8px; z-index: 2;
+    border: 1px solid var(--line-strong);
+  }
+  .pin-progress {
+    position: absolute; bottom: 3.5rem; left: 50%; transform: translateX(-50%);
+    width: 12rem; height: 1px; background: var(--line);
+  }
+  .pin-progress .bar { height: 100%; width: 0%; background: var(--neon-cyan); transition: width 0.05s linear; }
+  .pin-progress .label {
+    position: absolute; top: -20px; left: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem; letter-spacing: 0.2em; color: var(--ink-mute);
+  }
+
+  /* MANIFESTO */
+  .manifesto { padding: 8rem 2.5rem; max-width: 1100px; margin: 0 auto; }
+  .manifesto-text {
+    font-family: 'Inter', sans-serif; font-weight: 400;
+    font-size: clamp(1.4rem, 2.5vw, 2.1rem);
+    line-height: 1.4; letter-spacing: -0.01em; color: var(--ink-soft);
+  }
+  .manifesto-text .em { color: white; font-weight: 500; }
+  .manifesto-text .cy { color: var(--neon-cyan); }
+
+  /* PILLARS */
+  .pillars-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .pillar {
+    padding: 2.5rem 2rem; border-right: 1px solid var(--line);
+    position: relative; transition: background 0.5s var(--ease-quiet);
+  }
+  .pillar:last-child { border-right: none; }
+  .pillar::before {
+    content: ''; position: absolute; left: 0; top: 0;
+    width: 2px; height: 0; background: var(--neon-cyan);
+    transition: height 0.6s var(--ease-quiet);
+  }
+  .pillar:hover::before { height: 100%; }
+  .pillar:hover { background: rgba(0,212,255,0.03); }
+  .pillar .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.25em;
+    color: var(--neon-cyan); margin-bottom: 1.4rem;
+  }
+  .pillar h3 {
+    font-family: 'Inter', sans-serif; font-weight: 700;
+    font-size: 1.35rem; letter-spacing: -0.02em; margin-bottom: 0.9rem;
+  }
+  .pillar p { font-size: 0.88rem; line-height: 1.65; color: var(--ink-mute); }
+  .pillar .stat {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: 2.6rem; color: white; margin-bottom: 0.5rem;
+  }
+  .pillar .stat .unit { color: var(--neon-cyan); }
+
+  /* PRODUCTS PAGE */
+  .products-page { padding: 7rem 2.5rem 5rem; max-width: 1400px; margin: 0 auto; }
+  .products-header { margin-bottom: 4rem; border-bottom: 1px solid var(--line); padding-bottom: 2rem; }
+  .products-header .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1rem;
+  }
+  .products-header h1 {
+    font-family: 'Inter', sans-serif; font-weight: 900;
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    letter-spacing: -0.02em; line-height: 1; margin-bottom: 1.4rem;
+  }
+  .products-header .sub { font-size: 1rem; color: var(--ink-soft); max-width: 620px; line-height: 1.6; }
+  .filter-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 3rem; }
+  .filter-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 0.6rem 1.1rem; border: 1px solid var(--line-strong);
+    color: var(--ink-mute); transition: all 0.3s var(--ease-quiet);
+  }
+  .filter-chip:hover { color: white; border-color: white; }
+  .filter-chip.active { background: var(--neon-cyan); color: var(--void-black); border-color: var(--neon-cyan); font-weight: 700; }
+  .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
+  .product-card {
+    background: var(--void-card); border: 1px solid var(--line);
+    overflow: hidden; position: relative;
+    transition: border-color 0.4s var(--ease-quiet); cursor: none;
+  }
+  @media (pointer: coarse) { .product-card { cursor: pointer; } }
+  .product-card:hover { border-color: var(--neon-cyan); }
+  .product-card .img { aspect-ratio: 4/5; background: #111; overflow: hidden; position: relative; }
+  .product-card .img img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.8s var(--ease-quiet), filter 0.6s var(--ease-quiet);
+    filter: grayscale(0.3) brightness(0.92);
+  }
+  .product-card:hover .img img { transform: scale(1.05); filter: grayscale(0) brightness(1); }
+  .product-card .badge {
+    position: absolute; top: 1rem; left: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem; letter-spacing: 0.22em; text-transform: uppercase;
+    padding: 4px 10px; background: rgba(5,5,8,0.85); color: var(--neon-cyan);
+    border: 1px solid var(--neon-cyan);
+  }
+  .product-card .info { padding: 1.4rem; }
+  .product-card .cat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--ink-mute); margin-bottom: 0.5rem;
+  }
+  .product-card .name {
+    font-family: 'Inter', sans-serif; font-weight: 700;
+    font-size: 1.1rem; margin-bottom: 0.5rem; letter-spacing: -0.01em;
+  }
+  .product-card .desc { font-size: 0.83rem; color: var(--ink-mute); margin-bottom: 1rem; line-height: 1.5; }
+  .product-card .row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 1rem; border-top: 1px solid var(--line);
+  }
+  .product-card .price { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; color: white; font-weight: 700; }
+  .product-card .view-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--neon-cyan); display: flex; align-items: center; gap: 0.4rem;
+    transition: gap 0.3s var(--ease-quiet);
+  }
+  .product-card:hover .view-btn { gap: 0.7rem; }
+
+  /* PRODUCT DETAIL */
+  .detail-page { padding: 7rem 2.5rem 5rem; max-width: 1400px; margin: 0 auto; }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--ink-mute); margin-bottom: 2.5rem;
+    transition: color 0.3s var(--ease-quiet);
+  }
+  .back-link:hover { color: var(--neon-cyan); }
+  .detail-grid {
+    display: grid; grid-template-columns: 1.15fr 1fr;
+    gap: 4rem; margin-bottom: 5rem;
+  }
+  .detail-gallery {
+    background: var(--void-card); border: 1px solid var(--line);
+    aspect-ratio: 1; overflow: hidden; position: relative;
+  }
+  .detail-gallery img { width: 100%; height: 100%; object-fit: cover; }
+  .detail-gallery .tag {
+    position: absolute; top: 1.4rem; left: 1.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase;
+    padding: 6px 12px; background: rgba(5,5,8,0.85); color: var(--neon-cyan);
+    border: 1px solid var(--neon-cyan);
+  }
+  .detail-gallery .index {
+    position: absolute; bottom: 1.4rem; right: 1.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.2em; color: var(--ink-mute);
+  }
+  .detail-info { display: flex; flex-direction: column; padding-top: 0.5rem; }
+  .detail-info .cat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1rem;
+  }
+  .detail-info h1 {
+    font-family: 'Inter', sans-serif; font-weight: 900;
+    font-size: clamp(1.9rem, 3.5vw, 2.9rem);
+    letter-spacing: -0.02em; line-height: 1.05; margin-bottom: 1.4rem;
+  }
+  .detail-info .lead { font-size: 1rem; line-height: 1.7; color: var(--ink-soft); margin-bottom: 2rem; }
+  .detail-info .price-row {
+    display: flex; align-items: baseline; gap: 1rem;
+    margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line);
+  }
+  .detail-info .price { font-family: 'JetBrains Mono', monospace; font-size: 1.9rem; font-weight: 700; color: white; }
+  .detail-info .price-note {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-mute);
+  }
+  .spec-list { margin-bottom: 2rem; }
+  .spec-list h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1rem;
+  }
+  .spec-list .row {
+    display: grid; grid-template-columns: 1fr 2fr;
+    padding: 0.75rem 0; border-bottom: 1px solid var(--line); font-size: 0.88rem;
+  }
+  .spec-list .row .key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-mute);
+  }
+  .spec-list .row .val { color: white; }
+  .detail-actions { display: flex; gap: 1rem; margin-top: 2rem; }
+  .qty-stepper { display: flex; align-items: center; border: 1px solid var(--line-strong); }
+  .qty-stepper button { width: 46px; height: 100%; color: white; font-size: 1rem; transition: background 0.3s var(--ease-quiet), color 0.3s var(--ease-quiet); }
+  .qty-stepper button:hover { background: var(--line); color: var(--neon-cyan); }
+  .qty-stepper .num {
+    width: 54px; text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem; color: white;
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+    padding: 0.95rem 0;
+  }
+  .add-cart {
+    flex: 1; background: var(--neon-cyan); color: var(--void-black);
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 1rem 2rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+    transition: background 0.3s var(--ease-quiet);
+  }
+  .add-cart:hover { background: white; }
+  .detail-notes {
+    margin-top: 2.5rem; padding: 1.4rem 1.6rem;
+    background: rgba(0,212,255,0.04); border-left: 2px solid var(--neon-cyan);
+  }
+  .detail-notes .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 0.5rem;
+  }
+  .detail-notes p { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.6; }
+
+  /* ABOUT */
+  .about-page { padding: 7rem 2.5rem 4rem; max-width: 1400px; margin: 0 auto; }
+  .about-header { margin-bottom: 5rem; border-bottom: 1px solid var(--line); padding-bottom: 2rem; }
+  .about-header .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1rem;
+  }
+  .about-header h1 {
+    font-family: 'Inter', sans-serif; font-weight: 900;
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    letter-spacing: -0.02em; line-height: 1; margin-bottom: 1.4rem; max-width: 900px;
+  }
+  .about-header .sub { font-size: 1.02rem; color: var(--ink-soft); max-width: 720px; line-height: 1.7; }
+  .story-grid {
+    display: grid; grid-template-columns: 1fr 1.5fr; gap: 4rem;
+    margin-bottom: 6rem; padding-bottom: 5rem; border-bottom: 1px solid var(--line);
+  }
+  .story-grid .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan);
+  }
+  .story-grid h2 {
+    font-family: 'Inter', sans-serif; font-weight: 800;
+    font-size: 2.1rem; letter-spacing: -0.02em;
+    line-height: 1.15; margin-bottom: 1.6rem;
+  }
+  .story-grid p { font-size: 1rem; line-height: 1.7; color: var(--ink-soft); margin-bottom: 1.3rem; }
+  .story-grid p .cy { color: var(--neon-cyan); }
+  .founders-section { margin-bottom: 6rem; }
+  .founders-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem;
+  }
+  .founder-card {
+    background: var(--void-card); border: 1px solid var(--line);
+    overflow: hidden; position: relative;
+    transition: border-color 0.4s var(--ease-quiet);
+  }
+  .founder-card::before {
+    content: ''; position: absolute; left: 0; top: 0;
+    width: 2px; height: 0; background: var(--neon-cyan);
+    transition: height 0.6s var(--ease-quiet); z-index: 3;
+  }
+  .founder-card:hover::before { height: 100%; }
+  .founder-card:hover { border-color: var(--neon-cyan); }
+  .founder-card .portrait { aspect-ratio: 3/4; background: #111; overflow: hidden; position: relative; }
+  .founder-card .portrait img {
+    width: 100%; height: 100%; object-fit: cover;
+    filter: grayscale(0.5) brightness(0.85);
+    transition: filter 0.6s var(--ease-quiet), transform 0.8s var(--ease-quiet);
+  }
+  .founder-card:hover .portrait img { filter: grayscale(0) brightness(1); transform: scale(1.04); }
+  .founder-card .portrait .num {
+    position: absolute; top: 1rem; left: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem; letter-spacing: 0.2em; color: var(--neon-cyan);
+    background: rgba(5,5,8,0.7); padding: 4px 8px; border: 1px solid var(--line-strong);
+  }
+  .founder-card .body { padding: 1.8rem; }
+  .founder-card .role {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 0.6rem;
+  }
+  .founder-card h3 {
+    font-family: 'Inter', sans-serif; font-weight: 800;
+    font-size: 1.55rem; letter-spacing: -0.02em; margin-bottom: 0.9rem;
+  }
+  .founder-card .bio { font-size: 0.88rem; line-height: 1.65; color: var(--ink-soft); margin-bottom: 1.4rem; }
+  .founder-card .portfolio { border-top: 1px solid var(--line); padding-top: 1.3rem; }
+  .founder-card .portfolio h5 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--ink-mute); margin-bottom: 1rem;
+  }
+  .founder-card .portfolio ul { list-style: none; }
+  .founder-card .portfolio li {
+    padding: 0.65rem 0; border-bottom: 1px solid var(--line);
+    font-size: 0.82rem; color: var(--ink-soft);
+    display: flex; justify-content: space-between; gap: 1rem; align-items: baseline;
+  }
+  .founder-card .portfolio li:last-child { border-bottom: none; }
+  .founder-card .portfolio li .year {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem; color: var(--neon-cyan); flex-shrink: 0;
+  }
+  .timeline-row {
+    display: grid; grid-template-columns: 110px 1fr;
+    padding: 1.4rem 0; border-bottom: 1px solid var(--line); align-items: start;
+  }
+  .timeline-row .date {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--neon-cyan); font-size: 0.82rem; letter-spacing: 0.05em;
+  }
+  .timeline-row .ev-title { font-weight: 700; margin-bottom: 0.3rem; }
+  .timeline-row .ev-desc { color: var(--ink-mute); font-size: 0.88rem; line-height: 1.55; }
+
+  /* CONTACT */
+  .contact-page { padding: 7rem 2.5rem 5rem; max-width: 1400px; margin: 0 auto; }
+  .contact-header { margin-bottom: 4rem; border-bottom: 1px solid var(--line); padding-bottom: 2rem; }
+  .contact-header .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1rem;
+  }
+  .contact-header h1 {
+    font-family: 'Inter', sans-serif; font-weight: 900;
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    letter-spacing: -0.02em; line-height: 1; margin-bottom: 1.4rem; max-width: 900px;
+  }
+  .contact-header .sub { font-size: 1.02rem; color: var(--ink-soft); max-width: 700px; line-height: 1.7; }
+  .contact-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; }
+  .contact-form { background: var(--void-card); border: 1px solid var(--line); padding: 2.5rem; }
+  .contact-form h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line);
+  }
+  .form-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; margin-bottom: 1.4rem;
+  }
+  .form-field { display: flex; flex-direction: column; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--ink-mute); margin-bottom: 0.55rem;
+  }
+  .form-field input, .form-field textarea, .form-field select {
+    background: transparent; border: none; border-bottom: 1px solid var(--line-strong);
+    padding: 0.7rem 0; font: inherit; color: white; font-size: 0.95rem;
+    transition: border-color 0.3s var(--ease-quiet); outline: none;
+    font-family: 'Inter', sans-serif;
+  }
+  .form-field input:focus, .form-field textarea:focus, .form-field select:focus { border-color: var(--neon-cyan); }
+  .form-field textarea { min-height: 110px; resize: vertical; }
+  .form-field select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--neon-cyan) 50%), linear-gradient(135deg, var(--neon-cyan) 50%, transparent 50%);
+    background-position: calc(100% - 12px) 50%, calc(100% - 6px) 50%;
+    background-size: 6px 6px; background-repeat: no-repeat;
+  }
+  .form-field select option { background: var(--void-card); }
+  .form-submit {
+    margin-top: 1.5rem; background: var(--neon-cyan); color: var(--void-black);
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: 0.76rem; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 1rem 2rem; width: 100%;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+    transition: background 0.3s var(--ease-quiet);
+  }
+  .form-submit:hover { background: white; }
+  .contact-info { display: flex; flex-direction: column; gap: 1.2rem; }
+  .info-block { padding: 1.4rem; border: 1px solid var(--line); background: var(--void-card); position: relative; }
+  .info-block::before {
+    content: ''; position: absolute; left: 0; top: 0;
+    width: 2px; height: 0; background: var(--neon-cyan);
+    transition: height 0.5s var(--ease-quiet);
+  }
+  .info-block:hover::before { height: 100%; }
+  .info-block .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 0.6rem;
+  }
+  .info-block .value { font-size: 0.95rem; color: white; line-height: 1.5; }
+  .info-block .sub { font-size: 0.82rem; color: var(--ink-mute); margin-top: 0.3rem; }
+
+  /* CART */
+  .cart-page { padding: 7rem 2.5rem 5rem; max-width: 1400px; margin: 0 auto; }
+  .cart-header {
+    margin-bottom: 3rem; border-bottom: 1px solid var(--line); padding-bottom: 2rem;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    flex-wrap: wrap; gap: 1.4rem;
+  }
+  .cart-header .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1rem;
+  }
+  .cart-header h1 {
+    font-family: 'Inter', sans-serif; font-weight: 900;
+    font-size: clamp(2.4rem, 5vw, 3.8rem);
+    letter-spacing: -0.02em; line-height: 1;
+  }
+  .cart-header .right { text-align: right; }
+  .cart-header .right .count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--ink-mute); margin-bottom: 0.4rem;
+  }
+  .cart-header .right .lead {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem; letter-spacing: 0.2em; color: var(--ink-faint);
+  }
+  .cart-empty {
+    text-align: center; padding: 5rem 2rem; border: 1px solid var(--line);
+  }
+  .cart-empty h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1.2rem;
+  }
+  .cart-empty p { color: var(--ink-soft); margin-bottom: 2rem; max-width: 460px; margin-left: auto; margin-right: auto; }
+  .cart-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 3rem; }
+  .cart-list { display: flex; flex-direction: column; }
+  .cart-row {
+    display: grid; grid-template-columns: 100px 1fr auto auto auto;
+    gap: 1.4rem; align-items: center; padding: 1.4rem 0; border-bottom: 1px solid var(--line);
+  }
+  .cart-row .thumb { width: 100px; height: 120px; background: #111; overflow: hidden; }
+  .cart-row .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .cart-row .info .cat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 0.35rem;
+  }
+  .cart-row .info .name { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 0.35rem; }
+  .cart-row .info .meta-line { font-size: 0.78rem; color: var(--ink-mute); }
+  .cart-row .qty { display: flex; align-items: center; border: 1px solid var(--line-strong); }
+  .cart-row .qty button { width: 30px; height: 30px; color: white; transition: background 0.3s var(--ease-quiet), color 0.3s var(--ease-quiet); }
+  .cart-row .qty button:hover { background: var(--line); color: var(--neon-cyan); }
+  .cart-row .qty .num {
+    width: 34px; text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem; color: white; padding: 6px 0;
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+  }
+  .cart-row .price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.92rem; color: white; font-weight: 700;
+    min-width: 78px; text-align: right;
+  }
+  .cart-row .remove {
+    width: 26px; height: 26px; color: var(--ink-mute);
+    transition: color 0.3s var(--ease-quiet); font-size: 1.1rem;
+  }
+  .cart-row .remove:hover { color: var(--neon-cyan); }
+  .cart-summary {
+    background: var(--void-card); border: 1px solid var(--line);
+    padding: 2rem; align-self: start; position: sticky; top: 100px;
+  }
+  .cart-summary h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line);
+  }
+  .summary-line {
+    display: flex; justify-content: space-between;
+    padding: 0.7rem 0; font-size: 0.88rem; border-bottom: 1px solid var(--line);
+  }
+  .summary-line .key { color: var(--ink-mute); }
+  .summary-line .val { color: white; font-family: 'JetBrains Mono', monospace; }
+  .summary-total {
+    display: flex; justify-content: space-between;
+    padding: 1.3rem 0; margin-top: 0.8rem; border-top: 1px solid var(--neon-cyan);
+  }
+  .summary-total .key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--neon-cyan);
+  }
+  .summary-total .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.55rem; color: white; font-weight: 700;
+  }
+  .checkout-btn {
+    width: 100%; background: var(--neon-cyan); color: var(--void-black);
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 1.1rem 1.5rem; margin-top: 1.3rem;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+    transition: background 0.3s var(--ease-quiet);
+  }
+  .checkout-btn:hover { background: white; }
+  .cart-meta {
+    margin-top: 1.3rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--ink-mute); line-height: 1.8;
+  }
+
+  /* FOOTER */
+  footer.site { border-top: 1px solid var(--line); padding: 4rem 2.5rem 2rem; margin-top: 4rem; }
+  .footer-grid {
+    display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 3rem;
+    max-width: 1400px; margin: 0 auto; margin-bottom: 3rem;
+  }
+  .footer-brand .logo-mark { margin-bottom: 1.4rem; }
+  .footer-brand p { font-size: 0.86rem; color: var(--ink-mute); line-height: 1.6; max-width: 280px; }
+  .footer-col h5 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--neon-cyan); margin-bottom: 1.3rem;
+  }
+  .footer-col ul { list-style: none; }
+  .footer-col li { margin-bottom: 0.65rem; }
+  .footer-col li a { font-size: 0.86rem; color: var(--ink-soft); transition: color 0.3s var(--ease-quiet); }
+  .footer-col li a:hover { color: var(--neon-cyan); }
+  .footer-bottom {
+    max-width: 1400px; margin: 0 auto; padding-top: 1.8rem; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-bottom p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint);
+  }
+
+  /* REVEAL */
+  .reveal { opacity: 0; transform: translateY(36px); transition: opacity 1s var(--ease-quiet), transform 1s var(--ease-quiet); }
+  .reveal.is-in { opacity: 1; transform: none; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1024px) {
+    header.site { padding: 0.9rem 1.4rem; }
+    .logo-mark img { width: 36px; height: 36px; }
+    .logo-text .name { font-size: 0.72rem; }
+    .logo-text .tag { font-size: 0.46rem; }
+    nav.site-nav { gap: 1.1rem; }
+    nav.site-nav a { font-size: 0.62rem; }
+    .cart-btn { padding: 0.45rem 0.8rem; font-size: 0.62rem; }
+    .hero { padding: 5rem 1.4rem 3rem; }
+    section.block { padding: 5rem 1.4rem; }
+    .section-head { grid-template-columns: 1fr; gap: 1.2rem; margin-bottom: 3rem; }
+    .pin-sticky { position: static; height: auto; padding: 2rem 0; }
+    .pin-track { overflow-x: auto; padding: 0 1.4rem; gap: 1rem; scroll-snap-type: x mandatory; }
+    .pin-card { flex: 0 0 280px; height: 400px; scroll-snap-align: start; }
+    .pin-progress { display: none; }
+    .manifesto { padding: 5rem 1.4rem; }
+    .pillars-grid { grid-template-columns: 1fr; }
+    .pillar { border-right: none; border-bottom: 1px solid var(--line); }
+    .pillar:last-child { border-bottom: none; }
+    .product-grid { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .detail-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .detail-actions { flex-direction: column; align-items: stretch; }
+    .story-grid { grid-template-columns: 1fr; gap: 2rem; margin-bottom: 4rem; }
+    .founders-grid { grid-template-columns: 1fr; gap: 1rem; }
+    .contact-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .form-row { grid-template-columns: 1fr; }
+    .cart-grid { grid-template-columns: 1fr; }
+    .cart-row { grid-template-columns: 80px 1fr; gap: 1rem; }
+    .cart-row .qty, .cart-row .price, .cart-row .remove { grid-column: 2; }
+    .cart-row .thumb { width: 80px; height: 100px; }
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .timeline-row { grid-template-columns: 1fr; gap: 0.4rem; }
+  }
+  @media (max-width: 600px) {
+    nav.site-nav { display: none; }
+    .product-grid { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .hero-meta .label { font-size: 0.6rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; }
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    .hero canvas.rain { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor-dot"></div>
+
+<header class="site">
+  <div class="logo-mark" data-cursor-hover onclick="go('home')">
+    <img src="https://z-cdn-media.chatglm.cn/files/4b74df47-6baa-495c-9acc-b675470fcec9.png?auth_key=1882459255-3504ada0172945b9834e92292589af75-0-1dc75e4062bd9307df3f600aada4dce4" alt="NEO WRITE WAY logo">
+    <div class="logo-text">
+      <span class="name">NEO WRITE WAY</span>
+      <span class="tag">WRITE · EXPRESS · INSPIRE</span>
+    </div>
+  </div>
+  <nav class="site-nav">
+    <a data-nav="home" class="active" data-cursor-hover onclick="go('home')">Home</a>
+    <a data-nav="products" data-cursor-hover onclick="go('products')">Products</a>
+    <a data-nav="about" data-cursor-hover onclick="go('about')">About</a>
+    <a data-nav="contact" data-cursor-hover onclick="go('contact')">Contact</a>
+  </nav>
+  <button class="cart-btn" data-cursor-hover onclick="go('cart')">
+    <span>Cart</span>
+    <span class="count" id="cart-count">0</span>
+  </button>
+</header>
+
+<main>
+
+<!-- ============ HOME ============ -->
+<section class="view active" id="view-home">
+  <div class="hero">
+    <canvas class="rain"></canvas>
+    <div class="hero-content">
+      <div class="hero-meta">
+        <div class="label"><span class="dot"></span>EST. 2024 — KOLKATA · INDIA</div>
+        <div class="label">CATALOG / 06 INSTRUMENTS</div>
+      </div>
+      <h1 id="hero-title">NEO WRITE WAY</h1>
+      <div class="hero-tagline">WRITE · EXPRESS · INSPIRE</div>
+      <p class="hero-sub">A studio for those who still believe the hand leads the mind. We design precision writing instruments — fountain pens, rollerballs, inks, and journals — pressed, tuned, and tested by hand in Kolkata. No model is ever retired.</p>
+      <div class="hero-actions">
+        <a class="btn-primary" data-cursor-hover onclick="go('products')">
+          <span>VIEW CATALOG</span><span class="arrow">→</span>
+        </a>
+        <a class="btn-ghost" data-cursor-hover onclick="go('about')">
+          <span>OUR STORY</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="manifesto reveal">
+    <p class="manifesto-text">
+      We make tools for the deliberate hand. <span class="em">Each pen is pressed, tuned, and weighed</span> — a quiet object built to outlast the algorithm. <span class="cy">No refill culture, no planned fracture.</span> Just the line, the ink, and the long arc of a thought finding its shape.
+    </p>
+  </div>
+
+  <section class="block">
+    <div class="section-head reveal">
+      <div class="meta">[ 01 / FEATURED ]</div>
+      <h2>The catalog, <span class="accent">pressed in series.</span></h2>
+    </div>
+  </section>
+
+  <div class="pin-viewport" id="pin-viewport-home">
+    <div class="pin-sticky">
+      <div class="pin-track" id="pin-track-home"></div>
+      <div class="pin-progress">
+        <div class="label">SCROLL TO EXPLORE</div>
+        <div class="bar" id="pin-bar-home"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="block">
+    <div class="section-head reveal">
+      <div class="meta">[ 02 / PRINCIPLES ]</div>
+      <h2>Three rules, <span class="accent">pressed into every object.</span></h2>
+    </div>
+    <div class="pillars-grid reveal">
+      <div class="pillar">
+        <div class="num">01</div>
+        <h3>Press, don't print.</h3>
+        <p>Every barrel is machined, lacquered, and pressed by hand. Tolerances are held to 0.02mm. We refuse injection-moulded shortcuts on any part that touches the hand.</p>
+      </div>
+      <div class="pillar">
+        <div class="num">02</div>
+        <h3>Ink is architecture.</h3>
+        <p>We formulate inks in-house — pigment-rich, slow-drying, archival. The cyan you see on this page is the same cyan pressed into our SOLSTICE bottle. Color is a structural decision.</p>
+      </div>
+      <div class="pillar">
+        <div class="num">03</div>
+        <h3>Outlast the algorithm.</h3>
+        <p>Every NEO WRITE WAY instrument is rated for 25 years of daily use. Replacement nibs, sacs, and converters are stocked for every model we have ever made. No model is ever retired.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" style="padding-top: 1rem;">
+    <div class="pillars-grid reveal" style="border-top: none;">
+      <div class="pillar">
+        <div class="num">[ LIFESPAN ]</div>
+        <div class="stat">25<span class="unit">yr</span></div>
+        <p>Rated lifespan of every instrument we ship, with lifetime repair service.</p>
+      </div>
+      <div class="pillar">
+        <div class="num">[ TOLERANCE ]</div>
+        <div class="stat">0.02<span class="unit">mm</span></div>
+        <p>Machining tolerance held on every barrel and nib housing.</p>
+      </div>
+      <div class="pillar">
+        <div class="num">[ TESTED ]</div>
+        <div class="stat">100<span class="unit">%</span></div>
+        <p>Of nibs are tested by hand on cotton stock before they ship.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="section-head reveal">
+      <div class="meta">[ 03 / THE STUDIO ]</div>
+      <h2>Three founders. <span class="accent">One line, pressed clean.</span></h2>
+    </div>
+    <p style="max-width: 720px; font-size: 1.05rem; line-height: 1.7; color: var(--ink-soft); margin-bottom: 2rem;" class="reveal">
+      NEO WRITE WAY was founded in 2024 by three engineers who could not find a pen that did what they wanted: <span style="color: var(--neon-cyan);">hold a line for 25 years without apology.</span> Rohit Roy leads marketing, Suvendu Mondal runs technical and finance, and Suman heads product. Meet them on the about page.
+    </p>
+    <a class="btn-ghost" data-cursor-hover onclick="go('about')" style="margin-top: 1rem;">
+      <span>MEET THE FOUNDERS</span><span class="arrow">→</span>
+    </a>
+  </section>
+</section>
+
+<!-- ============ PRODUCTS ============ -->
+<section class="view" id="view-products">
+  <div class="products-page">
+    <div class="products-header">
+      <div class="meta">[ CATALOG / ALL INSTRUMENTS ]</div>
+      <h1>The catalog.</h1>
+      <p class="sub">Six instruments, each pressed in series. Filter by type to narrow the line. Every object is in stock and ships within 72 hours from Kolkata.</p>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-chip active" data-filter="all" data-cursor-hover>All / 06</button>
+      <button class="filter-chip" data-filter="fountain" data-cursor-hover>Fountain</button>
+      <button class="filter-chip" data-filter="rollerball" data-cursor-hover>Rollerball</button>
+      <button class="filter-chip" data-filter="ballpoint" data-cursor-hover>Ballpoint</button>
+      <button class="filter-chip" data-filter="ink" data-cursor-hover>Ink</button>
+      <button class="filter-chip" data-filter="paper" data-cursor-hover>Paper</button>
+    </div>
+    <div class="product-grid" id="product-grid"></div>
+  </div>
+</section>
+
+<!-- ============ PRODUCT DETAIL ============ -->
+<section class="view" id="view-product-detail">
+  <div class="detail-page">
+    <a class="back-link" data-cursor-hover onclick="go('products')">
+      <span>←</span><span>Back to catalog</span>
+    </a>
+    <div id="detail-content"></div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="view" id="view-about">
+  <div class="about-page">
+    <div class="about-header">
+      <div class="meta">[ ABOUT / THE STUDIO ]</div>
+      <h1>Three founders.<br>One line, pressed clean.</h1>
+      <p class="sub">NEO WRITE WAY was founded in 2024 in Kolkata by three engineers who wanted to make a pen that did not exist: precision-machined, archival, repairable, and quiet. We design, press, and ship every instrument from a single 200-square-meter workshop.</p>
+    </div>
+
+    <div class="story-grid">
+      <div><div class="label">[ 01 / ORIGIN ]</div></div>
+      <div>
+        <h2>We did not start as a pen company.</h2>
+        <p>We started as three people who could not find a pen that did what we wanted: <span class="cy">hold a line for 25 years without apology.</span> The market offered either disposable plastic or auction-house heirlooms. Neither was for the person who writes every day.</p>
+        <p>In 2024, we acquired a small pressing studio in Kolkata — originally built in 1971 to press vinyl records — taught ourselves nib-grinding from 1960s Japanese manuals, and spent eighteen months failing. The first pen that wrote the way we wanted is the one we still ship today: the NEO AURORA, with its 14K gold nib and hand-lacquered brass barrel.</p>
+        <p>We are still three people. We still press every pen. We still test every nib on cotton stock before it ships. The catalog has grown to six instruments. We do not intend to grow it further.</p>
+      </div>
+    </div>
+
+    <div class="founders-section">
+      <div class="section-head reveal">
+        <div class="meta">[ 02 / FOUNDERS ]</div>
+        <h2>Three hands, <span class="accent">one studio.</span></h2>
+      </div>
+      <div class="founders-grid" id="founders-grid"></div>
+    </div>
+
+    <div class="story-grid" style="margin-top: 4rem;">
+      <div><div class="label">[ 03 / TIMELINE ]</div></div>
+      <div>
+        <h2>Eighteen months of failing, then a pen.</h2>
+        <div style="border-top: 1px solid var(--line); margin-top: 1.5rem;">
+          <div class="timeline-row">
+            <div class="date">2024.03</div>
+            <div>
+              <div class="ev-title">Workshop acquired</div>
+              <div class="ev-desc">200 sq-m pressing studio in Kolkata, originally built for vinyl records in 1971.</div>
+            </div>
+          </div>
+          <div class="timeline-row">
+            <div class="date">2024.06</div>
+            <div>
+              <div class="ev-title">First nib ground</div>
+              <div class="ev-desc">Suman completes the first acceptable 14K gold nib after 412 rejected attempts.</div>
+            </div>
+          </div>
+          <div class="timeline-row">
+            <div class="date">2025.01</div>
+            <div>
+              <div class="ev-title">NEO AURORA ships</div>
+              <div class="ev-desc">First 50 pens, all sold by direct mail. 48 are still in daily use today.</div>
+            </div>
+          </div>
+          <div class="timeline-row">
+            <div class="date">2025.06</div>
+            <div>
+              <div class="ev-title">SOLSTICE ink released</div>
+              <div class="ev-desc">In-house pigment formulation. The cyan of this page is the cyan of the bottle.</div>
+            </div>
+          </div>
+          <div class="timeline-row">
+            <div class="date">2026.06</div>
+            <div>
+              <div class="ev-title">Catalog complete</div>
+              <div class="ev-desc">Six instruments. No further models planned. The work now is to keep pressing.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<section class="view" id="view-contact">
+  <div class="contact-page">
+    <div class="contact-header">
+      <div class="meta">[ CONTACT / DIRECT LINE ]</div>
+      <h1>Write to the studio.</h1>
+      <p class="sub">We answer every message within 48 hours, in the order received. For repair inquiries, please include the serial number pressed into the cap band of your instrument.</p>
+    </div>
+    <div class="contact-grid">
+      <form class="contact-form" onsubmit="event.preventDefault(); document.getElementById('form-status').style.display='block'; this.reset();">
+        <h3>SEND A MESSAGE</h3>
+        <div class="form-row">
+          <div class="form-field">
+            <label>First name</label>
+            <input type="text" required>
+          </div>
+          <div class="form-field">
+            <label>Last name</label>
+            <input type="text" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label>Email</label>
+            <input type="email" required>
+          </div>
+          <div class="form-field">
+            <label>Phone (optional)</label>
+            <input type="tel">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field full">
+            <label>Subject</label>
+            <select>
+              <option>General inquiry</option>
+              <option>Order question</option>
+              <option>Repair / Service</option>
+              <option>Press</option>
+              <option>Wholesale</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field full">
+            <label>Message</label>
+            <textarea placeholder="Tell us what you need..." required></textarea>
+          </div>
+        </div>
+        <div id="form-status" style="display:none; padding: 0.9rem; background: rgba(0,212,255,0.06); border-left: 2px solid var(--neon-cyan); margin-top: 1rem; font-size: 0.85rem; color: var(--neon-cyan); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.1em;">
+          ✓ MESSAGE RECEIVED — WE WILL RESPOND WITHIN 48 HOURS.
+        </div>
+        <button type="submit" class="form-submit" data-cursor-hover>
+          <span>SEND MESSAGE</span><span>→</span>
+        </button>
+      </form>
+
+      <div class="contact-info">
+        <div class="info-block">
+          <div class="label">[ STUDIO ]</div>
+          <div class="value">12 Ballygunge Place</div>
+          <div class="value">Kolkata 700019, India</div>
+          <div class="sub">Open by appointment, Tue — Sat</div>
+        </div>
+        <div class="info-block">
+          <div class="label">[ DIRECT ]</div>
+          <div class="value">studio@neowriteway.com</div>
+          <div class="value">+91 33 2460 8842</div>
+          <div class="sub">Replies within 48 hours</div>
+        </div>
+        <div class="info-block">
+          <div class="label">[ PRESS ]</div>
+          <div class="value">press@neowriteway.com</div>
+          <div class="sub">Editorial, sample requests, interviews</div>
+        </div>
+        <div class="info-block">
+          <div class="label">[ REPAIRS ]</div>
+          <div class="value">repair@neowriteway.com</div>
+          <div class="sub">Include serial number from cap band</div>
+        </div>
+        <div class="info-block">
+          <div class="label">[ HOURS ]</div>
+          <div class="value">Tue — Sat / 10:00 — 18:00 IST</div>
+          <div class="sub">Closed Sunday and Monday</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CART / SELLING ============ -->
+<section class="view" id="view-cart">
+  <div class="cart-page">
+    <div class="cart-header">
+      <div class="left">
+        <div class="meta">[ SELLING / YOUR CART ]</div>
+        <h1>Checkout.</h1>
+      </div>
+      <div class="right">
+        <div class="count" id="cart-meta-count">0 ITEMS</div>
+        <div class="lead">SHIPS IN 72 HOURS FROM KOLKATA</div>
+      </div>
+    </div>
+    <div id="cart-content"></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="logo-mark">
+        <img src="https://z-cdn-media.chatglm.cn/files/4b74df47-6baa-495c-9acc-b675470fcec9.png?auth_key=1882459255-3504ada0172945b9834e92292589af75-0-1dc75e4062bd9307df3f600aada4dce4" alt="NEO WRITE WAY logo">
+        <div class="logo-text">
+          <span class="name">NEO WRITE WAY</span>
+          <span class="tag">WRITE · EXPRESS · INSPIRE</span>
+        </div>
+      </div>
+      <p>Pressed, tuned, and tested by hand in Kolkata. Six instruments. No model ever retired.</p>
+    </div>
+    <div class="footer-col">
+      <h5>CATALOG</h5>
+      <ul>
+        <li><a data-cursor-hover onclick="go('products')">All instruments</a></li>
+        <li><a data-cursor-hover onclick="showProduct('aurora')">NEO AURORA</a></li>
+        <li><a data-cursor-hover onclick="showProduct('eclipse')">NEO ECLIPSE</a></li>
+        <li><a data-cursor-hover onclick="showProduct('solstice')">SOLSTICE ink</a></li>
+        <li><a data-cursor-hover onclick="showProduct('atlas')">ATLAS journal</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5>STUDIO</h5>
+      <ul>
+        <li><a data-cursor-hover onclick="go('about')">Our story</a></li>
+        <li><a data-cursor-hover onclick="go('about')">Founders</a></li>
+        <li><a data-cursor-hover onclick="go('about')">Timeline</a></li>
+        <li><a data-cursor-hover onclick="go('contact')">Contact</a></li>
+        <li><a data-cursor-hover onclick="go('contact')">Visit the workshop</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5>SUPPORT</h5>
+      <ul>
+        <li><a data-cursor-hover onclick="go('contact')">Repair service</a></li>
+        <li><a data-cursor-hover onclick="go('contact')">Warranty</a></li>
+        <li><a data-cursor-hover onclick="go('contact')">Shipping</a></li>
+        <li><a data-cursor-hover onclick="go('contact')">Returns</a></li>
+        <li><a data-cursor-hover onclick="go('cart')">Checkout</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 NEO WRITE WAY — KOLKATA · INDIA</p>
+    <p>WRITE · EXPRESS · INSPIRE</p>
+  </div>
+</footer>
+
+<script>
+// ============ DATA ============
+const PRODUCTS = [
+  {
+    id: 'aurora', name: 'NEO AURORA', cat: 'fountain', catLabel: 'FOUNTAIN PEN',
+    price: 489, badge: 'FLAGSHIP',
+    desc: '14K gold nib, hand-lacquered brass barrel, titanium trim. The pen we built first.',
+    lead: 'The AURORA is the instrument against which every other NEO WRITE WAY pen is measured. The 14K gold nib is ground by hand to a fine italic, then tuned on cotton stock until the line is clean at every angle. The barrel is solid brass, lacquered in seven coats and polished between each. Titanium trim keeps the weight forward, in the hand, where the work happens.',
+    image: 'https://picsum.photos/seed/neo-aurora-fountain-pen-brass-gold/800/1000',
+    specs: [
+      ['NIB', '14K gold, hand-ground fine italic'],
+      ['BARREL', 'Solid brass, 7-coat lacquer'],
+      ['TRIM', 'Grade-5 titanium, brushed'],
+      ['FILLING', 'Cartridge / converter (included)'],
+      ['WEIGHT', '32g capped · 24g uncapped'],
+      ['LENGTH', '142mm capped'],
+      ['WARRANTY', '25 years, nib re-tuning included']
+    ]
+  },
+  {
+    id: 'eclipse', name: 'NEO ECLIPSE', cat: 'rollerball', catLabel: 'ROLLERBALL',
+    price: 219, badge: 'NEW',
+    desc: 'Ceramic rollerball, matte black anodized aluminum. The everyday instrument.',
+    lead: 'The ECLIPSE is the pen we made for the days when a fountain pen is too much. The ceramic rollerball delivers a 0.4mm line that holds its character for the full length of a long letter. The barrel is anodized aluminum, matte black, with a knurled grip section that finds the hand without forcing it.',
+    image: 'https://picsum.photos/seed/neo-eclipse-rollerball-matte-black/800/1000',
+    specs: [
+      ['TIP', 'Ceramic rollerball, 0.4mm line'],
+      ['BARREL', 'Anodized aluminum, matte black'],
+      ['GRIP', 'Knurled, 0.4mm pitch'],
+      ['REFILL', 'NEO RW-04 (included), archival pigment'],
+      ['WEIGHT', '22g capped · 18g uncapped'],
+      ['LENGTH', '138mm capped'],
+      ['WARRANTY', '25 years']
+    ]
+  },
+  {
+    id: 'meridian', name: 'NEO MERIDIAN', cat: 'ballpoint', catLabel: 'BALLPOINT',
+    price: 169, badge: 'STAPLE',
+    desc: 'Twist-action ballpoint, brushed steel. The reliable object — pocket, desk, flight.',
+    lead: 'The MERIDIAN is the most used pen we make. A twist-action ballpoint in brushed stainless steel, with a refill that writes for 3,000 meters of continuous line. There is nothing clever here. That is the point.',
+    image: 'https://picsum.photos/seed/neo-meridian-ballpoint-steel-brushed/800/1000',
+    specs: [
+      ['MECHANISM', 'Twist-action, brass cam'],
+      ['BARREL', 'Stainless steel, brushed'],
+      ['REFILL', 'NEO BP-02 (included), 3,000m line'],
+      ['LINE', '0.5mm, oil-based pigment'],
+      ['WEIGHT', '28g'],
+      ['LENGTH', '134mm'],
+      ['WARRANTY', '25 years']
+    ]
+  },
+  {
+    id: 'solstice', name: 'SOLSTICE INK', cat: 'ink', catLabel: 'BOTTLED INK',
+    price: 38, badge: 'CYAN',
+    desc: '60ml bottled ink. Pigment-rich, archival, slow-drying. The cyan of this page.',
+    lead: 'SOLSTICE is the ink we formulated for our own pens. A pigment-rich, archival formula that dries slowly on the page and never on the nib. The cyan pressed into this bottle is the same cyan pressed into every page of this catalog — Pantone 2925, held to a tolerance of 1.5 ΔE.',
+    image: 'https://picsum.photos/seed/solstice-cyan-bottled-ink-glass-amber/800/1000',
+    specs: [
+      ['VOLUME', '60ml, amber glass bottle'],
+      ['FORMULATION', 'Pigment-based, archival'],
+      ['COLOR', 'Cyan / Pantone 2925'],
+      ['DRY TIME', '6-8 seconds on cotton stock'],
+      ['LIGHTFAST', 'ASTM I (excellent)'],
+      ['COMPATIBILITY', 'All NEO WRITE WAY fountain pens'],
+      ['SHELF LIFE', '5 years sealed']
+    ]
+  },
+  {
+    id: 'atlas', name: 'ATLAS JOURNAL', cat: 'paper', catLabel: 'NOTEBOOK',
+    price: 64, badge: 'COTTON',
+    desc: 'A5 hardcover, 192 pages of 120gsm cotton stock. Pressed and bound by hand.',
+    lead: 'The ATLAS journal is the paper we made because we could not find paper that held our ink without bleed. 192 pages of 120gsm cotton stock, pressed in 16-page signatures and bound by hand. The cover is book-cloth over chipboard, with a ribbon marker and an elastic closure.',
+    image: 'https://picsum.photos/seed/atlas-journal-cotton-hardcover-cloth/800/1000',
+    specs: [
+      ['FORMAT', 'A5 (148 × 210mm)'],
+      ['PAGES', '192, 120gsm cotton stock'],
+      ['RULING', 'Dot grid, 5mm'],
+      ['BINDING', 'Smyth-sewn, hand-finished'],
+      ['COVER', 'Book-cloth over chipboard'],
+      ['CLOSURE', 'Elastic, charcoal'],
+      ['WARRANTY', 'Binding guaranteed for life']
+    ]
+  },
+  {
+    id: 'nova', name: 'NOVA CALLIGRAPHY', cat: 'fountain', catLabel: 'CALLIGRAPHY SET',
+    price: 329, badge: 'KIT',
+    desc: 'Three nibs, one barrel, walnut case. For the long letter, the slow note.',
+    lead: 'The NOVA is the calligraphy set we built for the writer who wants to learn the broad edge. Three nibs — fine, medium, and broad italic — interchange on a single barrel. The walnut case is pressed and oiled by hand. The included primer, written by Suman, covers the eight foundational hands.',
+    image: 'https://picsum.photos/seed/nova-calligraphy-walnut-case-nib-set/800/1000',
+    specs: [
+      ['NIBS', 'Three — fine / medium / broad italic'],
+      ['BARREL', 'Walnut, hand-oiled'],
+      ['CASE', 'Walnut, magnetic closure'],
+      ['INK', 'SOLSTICE 30ml bottle included'],
+      ['PRIMER', '48-page booklet by Suman'],
+      ['WEIGHT', '420g (complete set)'],
+      ['WARRANTY', '25 years on barrel and case']
+    ]
+  }
+];
+
+const FOUNDERS = [
+  {
+    name: 'Rohit Roy',
+    role: 'HEAD OF MARKETING',
+    bio: 'Rohit built the audience for NEO WRITE WAY before the first pen was pressed. A former brand strategist for two Indian design houses, he runs every channel of communication from the studio — direct mail, the catalog, the monthly workshop visits, and the wholesale partnerships.',
+    portrait: 'https://picsum.photos/seed/rohit-roy-marketing-founder-portrait-kolkata/800/1000',
+    portfolio: [
+      ['2024.03', 'Co-founded NEO WRITE WAY with Suvendu and Suman'],
+      ['2024.04', 'Launched the studio direct-mail list — 200 first subscribers'],
+      ['2024.08', 'Built the catalog identity and packaging system'],
+      ['2025.01', 'First 50 AURORA pens sold via direct mail in 11 days'],
+      ['2025.06', 'Opened the workshop for monthly studio visits'],
+      ['2026.04', 'Wholesale partnerships with 4 independent stationers']
+    ]
+  },
+  {
+    name: 'Suvendu Mondal',
+    role: 'HEAD OF TECHNICAL & FINANCE',
+    bio: 'Suvendu runs the workshop floor and the books. A mechanical engineer by training, he designed the pressing rig, sourced the lacquer line from a Kyoto supplier, and built the inventory system that tracks every pen from raw brass to shipped barrel.',
+    portrait: 'https://picsum.photos/seed/suvendu-mondal-technical-finance-engineer-portrait/800/1000',
+    portfolio: [
+      ['2024.03', 'Acquired and rebuilt the 1971 vinyl pressing studio'],
+      ['2024.05', 'Designed the brass barrel pressing rig (0.02mm tolerance)'],
+      ['2024.07', 'Sourced the lacquer line from a Kyoto supplier'],
+      ['2025.02', 'Built the in-house inventory and serial tracking system'],
+      ['2025.08', 'Set up the repair bench and lifetime service workflow'],
+      ['2026.02', 'Secured 25-year parts inventory for every model']
+    ]
+  },
+  {
+    name: 'Suman',
+    role: 'HEAD OF PRODUCT',
+    bio: 'Suman designs and grinds every nib. Self-taught from 1960s Japanese nib-grinding manuals, he spent eighteen months failing before the first AURORA wrote the way he wanted. He also formulates every ink we ship, including SOLSTICE.',
+    portrait: 'https://picsum.photos/seed/suman-product-nib-grinder-founder-portrait/800/1000',
+    portfolio: [
+      ['2024.06', 'Began nib-grinding study on 412 rejected blanks'],
+      ['2024.09', 'First acceptable 14K gold nib ground by hand'],
+      ['2025.01', 'Designed the AURORA — the studio\'s first ship'],
+      ['2025.05', 'Formulated SOLSTICE ink (Pantone 2925, 1.5 ΔE)'],
+      ['2025.10', 'Designed the ECLIPSE ceramic rollerball system'],
+      ['2026.03', 'Wrote and printed the NOVA calligraphy primer']
+    ]
+  }
+];
+
+// ============ STATE ============
+let cart = [];
+let currentFilter = 'all';
+let detailQty = 1;
+
+// ============ VIEW ROUTER ============
+function go(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.querySelectorAll('nav.site-nav a').forEach(a => {
+    a.classList.toggle('active', a.dataset.nav === view);
+  });
+  window.scrollTo(0, 0);
+  setTimeout(() => {
+    document.querySelectorAll('#view-' + view + ' .reveal').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }, 80);
+  if (view === 'cart') renderCart();
+  if (view === 'products') renderProducts();
+  if (view === 'home') setTimeout(() => { recalcPin('home'); }, 50);
+}
+
+// ============ PRODUCTS RENDER ============
+function renderProducts() {
+  const grid = document.getElementById('product-grid');
+  const filtered = currentFilter === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.cat === currentFilter);
+  grid.innerHTML = filtered.map((p, i) => `
+    <div class="product-card reveal" data-cursor-hover onclick="showProduct('${p.id}')" style="transition-delay: ${i * 60}ms">
+      <div class="img">
+        <img src="${p.image}" alt="${p.name}">
+        <div class="badge">${p.badge}</div>
+      </div>
+      <div class="info">
+        <div class="cat">${p.catLabel}</div>
+        <div class="name">${p.name}</div>
+        <div class="desc">${p.desc}</div>
+        <div class="row">
+          <div class="price">₹${p.price.toLocaleString('en-IN')}</div>
+          <div class="view-btn"><span>VIEW</span><span>→</span></div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  setTimeout(() => grid.querySelectorAll('.reveal').forEach(el => el.classList.add('is-in')), 50);
+}
+
+document.querySelectorAll('.filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentFilter = chip.dataset.filter;
+    renderProducts();
+  });
+});
+
+// ============ PRODUCT DETAIL ============
+function showProduct(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-gallery">
+        <img src="${p.image}" alt="${p.name}">
+        <div class="tag">${p.catLabel}</div>
+        <div class="index">NWW / ${p.id.toUpperCase()} / 2026</div>
+      </div>
+      <div class="detail-info">
+        <div class="cat">${p.catLabel} / ${p.badge}</div>
+        <h1>${p.name}</h1>
+        <p class="lead">${p.lead}</p>
+        <div class="price-row">
+          <div class="price">₹${p.price.toLocaleString('en-IN')}</div>
+          <div class="price-note">Incl. GST · Ships in 72h</div>
+        </div>
+        <div class="spec-list">
+          <h4>SPECIFICATIONS</h4>
+          ${p.specs.map(([k, v]) => `<div class="row"><div class="key">${k}</div><div class="val">${v}</div></div>`).join('')}
+        </div>
+        <div class="detail-actions">
+          <div class="qty-stepper">
+            <button data-cursor-hover onclick="changeDetailQty(-1)">−</button>
+            <div class="num" id="detail-qty">1</div>
+            <button data-cursor-hover onclick="changeDetailQty(1)">+</button>
+          </div>
+          <button class="add-cart" data-cursor-hover onclick="addToCart('${p.id}')">
+            <span>ADD TO CART</span><span>→</span>
+          </button>
+        </div>
+        <div class="detail-notes">
+          <div class="label">[ SERVICE NOTE ]</div>
+          <p>Every ${p.name} is pressed, tuned, and tested by hand in Kolkata. Includes lifetime repair service and a 25-year warranty. Replacement parts are stocked for every model we have ever made.</p>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top: 5rem; border-top: 1px solid var(--line); padding-top: 3rem;">
+      <div class="section-head reveal" style="margin-bottom: 3rem;">
+        <div class="meta">[ RELATED ]</div>
+        <h2>Also in the <span class="accent">catalog.</span></h2>
+      </div>
+      <div class="product-grid">
+        ${PRODUCTS.filter(x => x.id !== p.id).slice(0, 3).map((rp, i) => `
+          <div class="product-card reveal" data-cursor-hover onclick="showProduct('${rp.id}')" style="transition-delay: ${i * 80}ms">
+            <div class="img">
+              <img src="${rp.image}" alt="${rp.name}">
+              <div class="badge">${rp.badge}</div>
+            </div>
+            <div class="info">
+              <div class="cat">${rp.catLabel}</div>
+              <div class="name">${rp.name}</div>
+              <div class="desc">${rp.desc}</div>
+              <div class="row">
+                <div class="price">₹${rp.price.toLocaleString('en-IN')}</div>
+                <div class="view-btn"><span>VIEW</span><span>→</span></div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  detailQty = 1;
+  go('product-detail');
+  setTimeout(() => document.querySelectorAll('#view-product-detail .reveal').forEach(el => el.classList.add('is-in')), 100);
+}
+
+function changeDetailQty(delta) {
+  detailQty = Math.max(1, detailQty + delta);
+  document.getElementById('detail-qty').textContent = detailQty;
+}
+
+// ============ CART ============
+function addToCart(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  const existing = cart.find(item => item.id === id);
+  if (existing) existing.qty += detailQty;
+  else cart.push({ id: p.id, name: p.name, cat: p.catLabel, price: p.price, image: p.image, qty: detailQty });
+  updateCartCount();
+  const btn = document.querySelector('.add-cart');
+  if (btn) {
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<span>✓ ADDED TO CART</span>';
+    btn.style.background = 'white';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; }, 1200);
+  }
+  setTimeout(() => go('cart'), 700);
+}
+
+function updateCartCount() {
+  const count = cart.reduce((s, i) => s + i.qty, 0);
+  document.getElementById('cart-count').textContent = count;
+  const meta = document.getElementById('cart-meta-count');
+  if (meta) meta.textContent = count + (count === 1 ? ' ITEM' : ' ITEMS');
+}
+
+function changeCartQty(id, delta) {
+  const item = cart.find(i => i.id === id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+  renderCart(); updateCartCount();
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(i => i.id !== id);
+  renderCart(); updateCartCount();
+}
+
+function renderCart() {
+  const c = document.getElementById('cart-content');
+  if (cart.length === 0) {
+    c.innerHTML = `
+      <div class="cart-empty">
+        <h3>[ CART IS EMPTY ]</h3>
+        <p>Your cart has no instruments yet. Browse the catalog to begin.</p>
+        <button class="btn-primary" data-cursor-hover onclick="go('products')">
+          <span>BROWSE CATALOG</span><span class="arrow">→</span>
+        </button>
+      </div>`;
+    return;
+  }
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const shipping = subtotal > 500 ? 0 : 49;
+  const total = subtotal + shipping;
+  c.innerHTML = `
+    <div class="cart-grid">
+      <div class="cart-list">
+        ${cart.map(item => `
+          <div class="cart-row">
+            <div class="thumb"><img src="${item.image}" alt="${item.name}"></div>
+            <div class="info">
+              <div class="cat">${item.cat}</div>
+              <div class="name">${item.name}</div>
+              <div class="meta-line">₹${item.price.toLocaleString('en-IN')} each · ships in 72h</div>
+            </div>
+            <div class="qty">
+              <button data-cursor-hover onclick="changeCartQty('${item.id}', -1)">−</button>
+              <div class="num">${item.qty}</div>
+              <button data-cursor-hover onclick="changeCartQty('${item.id}', 1)">+</button>
+            </div>
+            <div class="price">₹${(item.price * item.qty).toLocaleString('en-IN')}</div>
+            <button class="remove" data-cursor-hover onclick="removeFromCart('${item.id}')">×</button>
+          </div>`).join('')}
+        <div style="margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line);">
+          <a class="back-link" data-cursor-hover onclick="go('products')">
+            <span>←</span><span>Continue shopping</span>
+          </a>
+        </div>
+      </div>
+      <div class="cart-summary">
+        <h3>ORDER SUMMARY</h3>
+        <div class="summary-line"><span class="key">Subtotal</span><span class="val">₹${subtotal.toLocaleString('en-IN')}</span></div>
+        <div class="summary-line"><span class="key">Shipping</span><span class="val">${shipping === 0 ? 'FREE' : '₹' + shipping}</span></div>
+        <div class="summary-line"><span class="key">GST (incl.)</span><span class="val">₹${Math.round(subtotal * 0.18).toLocaleString('en-IN')}</span></div>
+        <div class="summary-line"><span class="key">Lead time</span><span class="val">72 hours</span></div>
+        <div class="summary-total">
+          <span class="key">TOTAL</span>
+          <span class="val">₹${total.toLocaleString('en-IN')}</span>
+        </div>
+        <button class="checkout-btn" data-cursor-hover onclick="checkout()">
+          <span>CHECKOUT</span><span>→</span>
+        </button>
+        <div class="cart-meta">
+          ▸ FREE SHIPPING OVER ₹500<br>
+          ▸ 25-YEAR WARRANTY<br>
+          ▸ LIFETIME REPAIR SERVICE<br>
+          ▸ 30-DAY RETURN WINDOW
+        </div>
+      </div>
+    </div>`;
+}
+
+function checkout() {
+  alert('Checkout initiated.\n\nIn a live system, this would route to the secure payment gateway. — NEO WRITE WAY studio, Kolkata.');
+}
+
+// ============ FEATURED PIN TRACK ============
+function renderPinTrack() {
+  const track = document.getElementById('pin-track-home');
+  track.innerHTML = PRODUCTS.map((p, i) => `
+    <div class="pin-card" data-cursor-hover onclick="showProduct('${p.id}')">
+      <div class="index">${String(i+1).padStart(2,'0')} / ${String(PRODUCTS.length).padStart(2,'0')}</div>
+      <div class="img"><img src="${p.image}" alt="${p.name}"></div>
+      <div class="info">
+        <div class="cat">${p.catLabel}</div>
+        <div class="name">${p.name}</div>
+        <div class="price">₹${p.price.toLocaleString('en-IN')} · ${p.badge}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ============ FOUNDERS GRID ============
+function renderFounders() {
+  const grid = document.getElementById('founders-grid');
+  grid.innerHTML = FOUNDERS.map((f, i) => `
+    <div class="founder-card reveal" style="transition-delay: ${i * 100}ms">
+      <div class="portrait">
+        <img src="${f.portrait}" alt="${f.name}">
+        <div class="num">${String(i+1).padStart(2,'0')} / ${String(FOUNDERS.length).padStart(2,'0')}</div>
+      </div>
+      <div class="body">
+        <div class="role">${f.role}</div>
+        <h3>${f.name}</h3>
+        <p class="bio">${f.bio}</p>
+        <div class="portfolio">
+          <h5>[ PORTFOLIO / EXPERIENCE & CONTRIBUTIONS ]</h5>
+          <ul>
+            ${f.portfolio.map(([year, item]) => `<li><span>${item}</span><span class="year">${year}</span></li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    </div>`).join('');
+  setTimeout(() => grid.querySelectorAll('.reveal').forEach(el => el.classList.add('is-in')), 100);
+}
+
+// ============ PIN SCROLL ============
+let pinState = { home: { scrollWidth: 0, lastY: 0, skewTimer: null } };
+
+function recalcPin(key) {
+  const track = document.getElementById('pin-track-' + key);
+  const viewport = document.getElementById('pin-viewport-' + key);
+  if (!track || !viewport) return;
+  pinState[key].scrollWidth = track.scrollWidth - window.innerWidth;
+  viewport.style.height = (window.innerHeight + Math.max(0, pinState[key].scrollWidth)) + 'px';
+}
+
+function setupPinScroll() {
+  const key = 'home';
+  const viewport = document.getElementById('pin-viewport-' + key);
+  const track = document.getElementById('pin-track-' + key);
+  const bar = document.getElementById('pin-bar-' + key);
+  if (!viewport || !track) return;
+  recalcPin(key);
+  window.addEventListener('resize', () => recalcPin(key));
+
+  window.addEventListener('scroll', () => {
+    if (!viewport.offsetParent) return;
+    const top = viewport.getBoundingClientRect().top;
+    const sw = pinState[key].scrollWidth;
+    if (sw <= 0) return;
+    if (top <= 0 && top >= -sw) {
+      const p = (-top) / sw;
+      track.style.transform = `translate3d(${-p * sw}px,0,0)`;
+      if (bar) bar.style.width = (p * 100) + '%';
+      const v = window.scrollY - pinState[key].lastY;
+      pinState[key].lastY = window.scrollY;
+      const skew = Math.max(-8, Math.min(8, v * 0.35));
+      track.querySelectorAll('.pin-card').forEach(c => c.style.transform = `skewX(${skew}deg)`);
+      clearTimeout(pinState[key].skewTimer);
+      pinState[key].skewTimer = setTimeout(() => {
+        track.querySelectorAll('.pin-card').forEach(c => c.style.transform = 'skewX(0deg)');
+      }, 200);
+    } else if (top > 0) {
+      track.style.transform = 'translate3d(0,0,0)';
+      if (bar) bar.style.width = '0%';
+    } else {
+      track.style.transform = `translate3d(${-sw}px,0,0)`;
+      if (bar) bar.style.width = '100%';
+    }
+  }, { passive: true });
+}
+
+// ============ SCRAMBLE DECODE ============
+function scrambleDecode() {
+  const TARGET = 'NEO WRITE WAY';
+  const CHARS = '!<>-_\\/[]{}—=+*^?#________01ABCDEF';
+  const el = document.getElementById('hero-title');
+  if (!el) return;
+  let iter = 0;
+  const max = TARGET.length * 8;
+  el.classList.add('is-decoding');
+  function tick() {
+    el.textContent = TARGET.split('').map((ch, i) =>
+      i < iter / 8 ? TARGET[i] : (ch === ' ' ? ' ' : CHARS[Math.floor(Math.random() * CHARS.length)])
+    ).join('');
+    iter += 1;
+    if (iter >= max) {
+      el.textContent = TARGET;
+      el.classList.remove('is-decoding');
+      return;
+    }
+    setTimeout(tick, 38);
+  }
+  tick();
+}
+
+// ============ GLYPH RAIN ============
+function setupRain() {
+  const cvs = document.querySelector('canvas.rain');
+  if (!cvs) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ctx = cvs.getContext('2d');
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    cvs.width = cvs.offsetWidth * dpr;
+    cvs.height = cvs.offsetHeight * dpr;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.scale(dpr, dpr);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const COL_W = 20;
+  let cols = Math.floor(cvs.offsetWidth / COL_W);
+  let drops = Array.from({length: cols}, () => Math.random() * -cvs.offsetHeight);
+  const CHARS = 'NEOWRITEWAYWRITEEXPRESSINSPIRE01ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  let running = true;
+  const io = new IntersectionObserver(([e]) => { running = e.isIntersecting; });
+  io.observe(cvs);
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!running) return;
+    ctx.fillStyle = 'rgba(5,5,8,0.09)';
+    ctx.fillRect(0, 0, cvs.offsetWidth, cvs.offsetHeight);
+    ctx.font = '12px "JetBrains Mono", monospace';
+    drops.forEach((y, i) => {
+      const x = i * COL_W;
+      const bright = Math.random() < 0.02;
+      ctx.fillStyle = bright ? 'rgba(0,212,255,1)' : 'rgba(0,212,255,0.42)';
+      ctx.fillText(CHARS[Math.floor(Math.random()*CHARS.length)], x, y);
+      drops[i] = y > cvs.offsetHeight && Math.random() > 0.975 ? 0 : y + 10;
+    });
+  }
+  frame();
+}
+
+// ============ CUSTOM CURSOR ============
+function setupCursor() {
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    document.getElementById('cursor-dot').style.display = 'none';
+    document.body.style.cursor = 'auto';
+    return;
+  }
+  const dot = document.getElementById('cursor-dot');
+  const pos = { x: -100, y: -100 };
+  const target = { x: -100, y: -100 };
+  let hover = false;
+
+  window.addEventListener('mousemove', e => {
+    target.x = e.clientX; target.y = e.clientY;
+  });
+  document.addEventListener('mouseover', e => {
+    if (e.target.closest('a, button, [data-cursor-hover], input, textarea, select')) hover = true;
+  });
+  document.addEventListener('mouseout', e => {
+    if (e.target.closest('a, button, [data-cursor-hover], input, textarea, select')) hover = false;
+  });
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    pos.x += (target.x - pos.x) * 0.15;
+    pos.y += (target.y - pos.y) * 0.15;
+    const s = hover ? 36 : 4;
+    Object.assign(dot.style, {
+      transform: `translate(${pos.x - s/2}px, ${pos.y - s/2}px)`,
+      width: s + 'px', height: s + 'px',
+      background: hover ? 'transparent' : 'white',
+      borderWidth: (hover ? 1.5 : 0) + 'px',
+      borderColor: hover ? 'rgba(255,255,255,0.6)' : 'transparent',
+      mixBlendMode: hover ? 'normal' : 'difference',
+    });
+  })();
+}
+
+// ============ REVEAL ============
+function setupReveal() {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+}
+
+// ============ INIT ============
+window.addEventListener('DOMContentLoaded', () => {
+  renderPinTrack();
+  renderFounders();
+  renderProducts();
+  setupCursor();
+  setupRain();
+  setupReveal();
+  setTimeout(scrambleDecode, 350);
+  setTimeout(() => { setupPinScroll(); recalcPin('home'); }, 120);
+  setTimeout(() => {
+    document.querySelectorAll('.reveal').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }, 200);
+});
+</script>
+
+</body>
+</html>
